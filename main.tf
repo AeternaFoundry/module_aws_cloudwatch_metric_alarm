@@ -2,27 +2,27 @@ resource "aws_cloudwatch_metric_alarm" "cloudwatch_metric_alarms" {
   for_each = var.cloudwatch_metric_alarms
 
   alarm_name                            = each.value.alarm_name
-  threshold_metric_id                   = each.value.threshold_metric_id
-  threshold                             = each.value.threshold
-  tags_all                              = each.value.tags_all
-  tags                                  = each.value.tags
-  statistic                             = each.value.statistic
-  region                                = each.value.region
-  period                                = each.value.period
-  ok_actions                            = each.value.ok_actions
-  namespace                             = each.value.namespace
-  metric_name                           = each.value.metric_name
-  insufficient_data_actions             = each.value.insufficient_data_actions
-  extended_statistic                    = each.value.extended_statistic
-  evaluation_periods                    = each.value.evaluation_periods
-  evaluation_interval                   = each.value.evaluation_interval
-  evaluate_low_sample_count_percentiles = each.value.evaluate_low_sample_count_percentiles
-  dimensions                            = each.value.dimensions
-  datapoints_to_alarm                   = each.value.datapoints_to_alarm
-  comparison_operator                   = each.value.comparison_operator
-  alarm_description                     = each.value.alarm_description
-  alarm_actions                         = each.value.alarm_actions
   actions_enabled                       = each.value.actions_enabled
+  alarm_actions                         = each.value.alarm_actions
+  alarm_description                     = each.value.alarm_description
+  comparison_operator                   = each.value.comparison_operator
+  datapoints_to_alarm                   = each.value.datapoints_to_alarm
+  dimensions                            = each.value.dimensions
+  evaluate_low_sample_count_percentiles = each.value.evaluate_low_sample_count_percentiles
+  evaluation_interval                   = each.value.evaluation_interval
+  evaluation_periods                    = each.value.evaluation_periods
+  extended_statistic                    = each.value.extended_statistic
+  insufficient_data_actions             = each.value.insufficient_data_actions
+  metric_name                           = each.value.metric_name
+  namespace                             = each.value.namespace
+  ok_actions                            = each.value.ok_actions
+  period                                = each.value.period
+  region                                = each.value.region
+  statistic                             = each.value.statistic
+  tags                                  = each.value.tags
+  tags_all                              = each.value.tags_all
+  threshold                             = each.value.threshold
+  threshold_metric_id                   = each.value.threshold_metric_id
   treat_missing_data                    = each.value.treat_missing_data
   unit                                  = each.value.unit
 
@@ -57,6 +57,14 @@ resource "aws_cloudwatch_metric_alarm" "cloudwatch_metric_alarms" {
       }
       period      = metric_query.value.period
       return_data = metric_query.value.return_data
+    }
+  }
+
+  dynamic "warm_up_configuration" {
+    for_each = each.value.warm_up_configuration != null ? [each.value.warm_up_configuration] : []
+    content {
+      only_start_evaluating_after_warm_up_period_ends = warm_up_configuration.value.only_start_evaluating_after_warm_up_period_ends
+      warm_up_period_duration_in_minutes              = warm_up_configuration.value.warm_up_period_duration_in_minutes
     }
   }
 }

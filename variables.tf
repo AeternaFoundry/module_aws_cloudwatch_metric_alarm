@@ -46,31 +46,34 @@ Optional:
             - unit (optional)
         - period (optional)
         - return_data (optional)
+    - warm_up_configuration (block):
+        - only_start_evaluating_after_warm_up_period_ends (optional)
+        - warm_up_period_duration_in_minutes (required)
 EOT
 
   type = map(object({
     alarm_name                            = string
-    threshold_metric_id                   = optional(string)
-    threshold                             = optional(number)
-    tags_all                              = optional(map(string))
-    tags                                  = optional(map(string))
-    statistic                             = optional(string)
-    region                                = optional(string)
-    period                                = optional(number)
-    ok_actions                            = optional(set(string))
-    namespace                             = optional(string)
-    metric_name                           = optional(string)
-    insufficient_data_actions             = optional(set(string))
-    extended_statistic                    = optional(string)
-    evaluation_periods                    = optional(number)
-    evaluation_interval                   = optional(number)
-    evaluate_low_sample_count_percentiles = optional(string)
-    dimensions                            = optional(map(string))
-    datapoints_to_alarm                   = optional(number)
-    comparison_operator                   = optional(string)
-    alarm_description                     = optional(string)
-    alarm_actions                         = optional(set(string))
     actions_enabled                       = optional(bool)
+    alarm_actions                         = optional(set(string))
+    alarm_description                     = optional(string)
+    comparison_operator                   = optional(string)
+    datapoints_to_alarm                   = optional(number)
+    dimensions                            = optional(map(string))
+    evaluate_low_sample_count_percentiles = optional(string)
+    evaluation_interval                   = optional(number)
+    evaluation_periods                    = optional(number)
+    extended_statistic                    = optional(string)
+    insufficient_data_actions             = optional(set(string))
+    metric_name                           = optional(string)
+    namespace                             = optional(string)
+    ok_actions                            = optional(set(string))
+    period                                = optional(number)
+    region                                = optional(string)
+    statistic                             = optional(string)
+    tags                                  = optional(map(string))
+    tags_all                              = optional(map(string))
+    threshold                             = optional(number)
+    threshold_metric_id                   = optional(string)
     treat_missing_data                    = optional(string)
     unit                                  = optional(string)
     evaluation_criteria = optional(object({
@@ -96,6 +99,10 @@ EOT
       period      = optional(number)
       return_data = optional(bool)
     })))
+    warm_up_configuration = optional(object({
+      only_start_evaluating_after_warm_up_period_ends = optional(bool)
+      warm_up_period_duration_in_minutes              = number
+    }))
   }))
   validation {
     condition = alltrue([
@@ -120,6 +127,14 @@ EOT
       )
     ])
     error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cloudwatch_metric_alarms : (
+        v.evaluate_low_sample_count_percentiles == null || (contains([for v in ["evaluate", "ignore"] : lower(v)], lower(v.evaluate_low_sample_count_percentiles)))
+      )
+    ])
+    error_message = "must be one of: \"evaluate\", \"ignore\""
   }
   validation {
     condition = alltrue([
@@ -201,6 +216,22 @@ EOT
     ])
     error_message = "must be between 1 and 255 characters"
   }
-  # Note: 17 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.cloudwatch_metric_alarms : (
+        v.treat_missing_data == null || (contains([for v in ["breaching", "ignore", "missing", "notBreaching"] : lower(v)], lower(v.treat_missing_data)))
+      )
+    ])
+    error_message = "must be one of: \"breaching\", \"ignore\", \"missing\", \"notBreaching\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cloudwatch_metric_alarms : (
+        v.warm_up_configuration == null || (v.warm_up_configuration.warm_up_period_duration_in_minutes >= 1 && v.warm_up_configuration.warm_up_period_duration_in_minutes <= 2880)
+      )
+    ])
+    error_message = "must be between 1 and 2880"
+  }
+  # Note: 15 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
